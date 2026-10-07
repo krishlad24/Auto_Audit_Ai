@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+redis
+requests
+chromadb
+unidiff
+tree-sitter
+tree-sitter-python
+google-genai
+protobuf
