@@ -97,7 +97,9 @@ def fetch_diff_and_files(repo_full_name: str, base: str, head: str):
     return diff_text, files_data
 
 ai_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
-FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite","gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",]
 
 def run_agent(system_instruction: str, user_prompt: str) -> str:
     """Executes a single focused agent role with automatic model fallback."""
