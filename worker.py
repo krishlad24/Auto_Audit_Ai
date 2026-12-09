@@ -1,6 +1,7 @@
 import os
 os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 import json
+from google.genai.errors import APIError
 import redis
 import requests
 import chromadb
@@ -96,19 +97,27 @@ def fetch_diff_and_files(repo_full_name: str, base: str, head: str):
     return diff_text, files_data
 
 ai_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
-MODEL_ID = "gemini-2.5-flash"
+FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
 
 def run_agent(system_instruction: str, user_prompt: str) -> str:
-    """Executes a single focused agent role."""
-    response = ai_client.models.generate_content(
-        model=MODEL_ID,
-        contents=user_prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            temperature=0.2,
-        )
-    )
-    return response.text or ""
+    """Executes a single focused agent role with automatic model fallback."""
+    for model_name in FALLBACK_MODELS:
+        try:
+            response = ai_client.models.generate_content(
+                model=model_name,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.2,
+                )
+            )
+            return response.text or ""
+        except APIError as e:
+            if e.code in (429, 503) and model_name != FALLBACK_MODELS[-1]:
+                print(f"[!] {model_name} unavailable ({e.code}), falling back to {FALLBACK_MODELS[-1]}...")
+                continue
+            raise
+    return ""
 
 def multi_agent_review(diff: str, ast_context: list, full_repo_files: dict):
     # 1. Build Cross-File Dependency Map
